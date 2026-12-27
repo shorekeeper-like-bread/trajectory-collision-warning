@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Cảnh báo va chạm sớm</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23161B22' stroke='%233B82F6' stroke-width='2'/><path d='M10 10l12 12M22 10L10 22' stroke='%23EF4444' stroke-width='4'/></svg>">
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Cảnh báo va chạm sớm</h1>
+  <p id="status"><span class="dot" id="dot"></span><span id="status-text">Đang mở…</span></p>
+  <p id="alarm" hidden><strong id="alarm-who" role="alert"></strong> <strong id="alarm-ttc" aria-hidden="true"></strong></p>
+  <p id="siren-status"></p>
+</header>
+
+<div id="bars">
+  <button id="unlock" class="bar warn" hidden>Trình duyệt đang chặn âm thanh. Bấm vào đây để bật còi.</button>
+  <div id="error" class="bar bad" role="alert" hidden><span id="error-text"></span><button id="error-close" aria-label="Đóng thông báo">✕</button></div>
+  <div id="notices" role="status"></div>
+</div>
+
+<main>
+  <aside aria-label="Điều khiển">
+    <section>
+      <h2>Nguồn hình</h2>
+      <div class="kinds" role="group" aria-label="Kiểu nguồn hình">
+        <button data-kind="url">Wi-Fi</button><button data-kind="usb">USB</button><button data-kind="file">File video</button><button data-kind="sim">Mô phỏng</button>
+      </div>
+      <form data-panel="url" hidden>
+        <label for="url">Địa chỉ camera điện thoại</label>
+        <input id="url" autocomplete="off" spellcheck="false" placeholder="192.168.1.5:8080" required>
+        <p class="hint">IP Webcam dùng cổng 8080, DroidCam dùng cổng 4747. Nhận cả link rtsp://</p>
+        <button class="primary">Kết nối</button>
+      </form>
+      <div data-panel="usb" hidden>
+        <button id="scan" class="primary">Quét camera</button>
+        <div id="cameras" role="status"></div>
+      </div>
+      <div data-panel="file" hidden>
+        <label for="videos">Video trong thư mục videos</label>
+        <select id="videos"></select>
+        <div class="row"><button id="play" class="primary">Phát</button><button id="add-video">Thêm video</button></div>
+        <input id="video-file" type="file" accept=".mp4,.avi,.mov,.mkv" hidden>
+      </div>
+      <div id="now" hidden>
+        <p id="source-name"></p>
+        <div class="row"><button id="pause" hidden>Tạm dừng</button><button id="stop">Dừng</button></div>
+        <label id="loop-label" class="check" hidden><input type="checkbox" id="loop"> Lặp lại</label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Theo dõi gì</h2>
+      <div id="groups"></div>
+    </section>
+
+    <section>
+      <h2>Hình ảnh</h2>
+      <label class="check"><input type="checkbox" id="sharpen_on" role="switch"> Làm nét hình camera</label>
+      <label for="sharpen_level">Mức làm nét <output for="sharpen_level"></output></label>
+      <input type="range" id="sharpen_level" step="0.1" data-unit="×">
+      <p class="hint">Chỉ đổi hình bạn xem và clip lưu lại, không đổi kết quả nhận diện.</p>
+    </section>
+
+    <section>
+      <h2>Mặt sàn</h2>
+      <p id="floor" class="hint"></p>
+      <button id="calibrate" class="primary" disabled>Căn chỉnh 4 điểm sàn</button>
+      <button id="mode" disabled>Chế độ Test Nhanh</button>
+      <details>
+        <summary>Nâng cao</summary>
+        <p class="hint">Chỉ dùng cho Chế độ Test Nhanh, khi phần mềm đoán góc máy chưa đúng.</p>
+        <label class="check"><input type="checkbox" id="quick_auto"> Tự đoán góc máy</label>
+        <label for="quick_h_m">Máy cao <output for="quick_h_m"></output></label>
+        <input type="range" id="quick_h_m" step="0.1" data-unit="m">
+        <label for="quick_pitch_deg">Chúi xuống <output for="quick_pitch_deg"></output></label>
+        <input type="range" id="quick_pitch_deg" step="1" data-unit="°">
+        <div class="row presets">
+          <button data-h="2" data-pitch="22">Trong nhà</button><button data-h="6" data-pitch="35">Ban công</button><button data-h="60" data-pitch="90">Nhìn thẳng xuống</button>
+        </div>
+      </details>
+    </section>
+
+    <section>
+      <h2>Độ nhạy</h2>
+      <label for="horizon_s">Thời gian dự đoán <output for="horizon_s"></output></label>
+      <input type="range" id="horizon_s" step="0.5" data-unit="giây">
+      <label for="d_safe_m">Khoảng cách an toàn <output for="d_safe_m"></output></label>
+      <input type="range" id="d_safe_m" step="0.1" data-unit="m">
+      <label for="t_warn_s">Ngưỡng báo động <output for="t_warn_s"></output></label>
+      <input type="range" id="t_warn_s" step="0.1" data-unit="giây">
+      <label class="check"><input type="checkbox" id="siren_on" role="switch"> Còi báo động</label>
+      <button id="reset">Khôi phục mặc định</button>
+    </section>
+  </aside>
+
+  <section class="view" aria-labelledby="video-title">
+    <h2 id="video-title">Video thực tế</h2>
+    <div class="stage">
+      <img id="video" alt="Hình trực tiếp từ camera, đã vẽ khung và đường dự đoán" hidden>
+      <p id="waiting" role="status" hidden></p>
+      <div id="empty">
+        <p>Chọn nguồn hình để bắt đầu</p>
+        <div class="choices">
+          <button data-kind="url"><b>Điện thoại qua Wi-Fi</b>IP Webcam, DroidCam, RTSP</button>
+          <button data-kind="usb"><b>Webcam hoặc cáp USB</b>Dò camera đang cắm</button>
+          <button data-kind="file"><b>File video</b>.mp4, .avi, .mov, .mkv</button>
+          <button data-kind="sim"><b>Chạy thử mô phỏng</b>Xem radar và còi khi chưa có camera</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" aria-labelledby="radar-title">
+    <h2 id="radar-title">Radar nhìn từ trên xuống <small id="approx" hidden>≈ số mét ước chừng</small></h2>
+    <div class="stage"><canvas id="radar" role="img" aria-label="Bản đồ vị trí và đường dự đoán của các đối tượng trên mặt sàn"></canvas></div>
+  </section>
+
+  <section class="log" aria-labelledby="log-title">
+    <div class="log-head">
+      <h2 id="log-title">Nhật ký suýt va chạm</h2>
+      <span id="log-size" class="hint"></span>
+      <button id="open-folder">Mở thư mục lưu clip</button>
+    </div>
+    <div class="table">
+      <table>
+        <thead><tr><th>Lúc</th><th>Hai đối tượng</th><th>Báo trước</th><th>Gần nhất</th><th>Cách đo</th><th>Nguồn</th><th>Clip</th></tr></thead>
+        <tbody id="alerts"></tbody>
+      </table>
+      <p id="no-alerts" class="hint">Chưa có lần suýt va chạm nào.</p>
+    </div>
+  </section>
+</main>
+
+<dialog id="clip" aria-labelledby="clip-title">
+  <form method="dialog" class="dialog-head"><h1 id="clip-title"></h1><button aria-label="Đóng">✕</button></form>
+  <video id="clip-video" controls playsinline></video>
+</dialog>
+
+<dialog id="calibration" aria-labelledby="calibration-title">
+  <h1 id="calibration-title">Căn chỉnh 4 điểm sàn</h1>
+  <p id="calibration-step" role="status"></p>
+  <div class="floor-stage"><canvas id="floor-canvas" tabindex="0" aria-label="Hình đứng yên của camera. Bấm để đặt góc, dùng phím mũi tên để nhích góc đang chọn."></canvas></div>
+  <form id="calibration-form" novalidate>
+    <label>Rộng (m) <input id="width_m" type="number" min="0.2" max="200" step="0.01" value="2" required></label>
+    <label>Dài (m) <input id="depth_m" type="number" min="0.2" max="200" step="0.01" value="2" required></label>
+    <p id="calibration-result" role="status"></p>
+    <button type="button" id="undo-point">Xoá điểm cuối</button>
+    <button type="button" id="cancel-calibration">Huỷ</button>
+    <button class="primary" id="save-calibration" disabled>Lưu</button>
+  </form>
+</dialog>
+</body>
+</html>

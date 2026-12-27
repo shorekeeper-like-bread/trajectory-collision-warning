@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+models/
+alerts/
+logs/
+videos/
+config/*.json
+config/ref/
+config/ultralytics/
