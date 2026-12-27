@@ -336,7 +336,8 @@ def test_full_gpu_memory_falls_back_to_cpu(tmp_path):
 
 def test_picture_shows_while_the_gpu_is_choked(site, monkeypatch):
     """Từng có lỗi: đổi sang camera có cỡ hình khác lúc GPU nghẽn thì màn hình trống 5 đến 8 giây."""
-    wait_for(lambda: site.pipeline._detector, 60)
+    ready = lambda: site.pipeline._detector and "MODEL" not in [n["code"] for n in telemetry(site)["notices"]]
+    wait_for(ready, 60)
     detector = site.pipeline._detector
     real = detector.warmup
     monkeypatch.setattr(detector, "warmup", lambda shape: (time.sleep(2), real(shape)))
@@ -344,8 +345,8 @@ def test_picture_shows_while_the_gpu_is_choked(site, monkeypatch):
     choose(site, "file", "sân.mp4")
     wait_for(lambda: site.pipeline.jpeg, 1)
     assert "MODEL" in [n["code"] for n in telemetry(site)["notices"]], "phải nói rõ là chưa nhận diện"
-    wait_for(lambda: site.pipeline._detector is detector, 30)
-    wait_for(lambda: "MODEL" not in [n["code"] for n in telemetry(site)["notices"]], 2)
+    wait_for(ready, 60)  # nguồn cũ có thể đang làm nóng dở nên phải làm nóng hai lượt; GPU bận thì mỗi lượt gần 10 giây
+    assert site.pipeline._detector is detector
 
 
 def test_real_detector_runs_in_pipeline(site):
