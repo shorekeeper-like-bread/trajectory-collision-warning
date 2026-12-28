@@ -1,6 +1,9 @@
 """N15: clip H.264 dài đúng 10 giây, ghi được trong thư mục có dấu; nhật ký chịu được dòng hỏng."""
+import os
 import re
 import subprocess
+import threading
+import time
 from collections import namedtuple
 
 import cv2
@@ -83,3 +86,26 @@ def test_full_disk_keeps_log_but_skips_clip(folder, monkeypatch):
     recorder.trigger(EVENT, 0.2, "a", "quick", save=True)
     assert recorder.disk_full and recorder.alerts()["items"][0]["clip_status"] == "none"
     recorder.close()
+
+
+def test_log_is_readable_while_clip_is_renamed(tmp_path):
+    """Clip ghi xong thì đổi tên từ .part.mp4 sang .mp4. Đọc nhật ký đúng lúc đó từng làm /api/alerts trả lỗi 500."""
+    recorder = Recorder(tmp_path)
+    part, done, stop = tmp_path / "a.part.mp4", tmp_path / "a.mp4", threading.Event()
+    part.write_bytes(b"x" * 100_000)
+
+    def rename():
+        while not stop.is_set():
+            os.replace(part, done)
+            os.replace(done, part)
+
+    thread = threading.Thread(target=rename)
+    thread.start()
+    try:
+        end = time.monotonic() + 2
+        while time.monotonic() < end:
+            recorder.alerts()
+    finally:
+        stop.set()
+        thread.join()
+        recorder.close()

@@ -144,7 +144,8 @@ class Recorder:
             status = ("none" if not clip else "saving" if clip in pending else
                       "ready" if self._path(clip).exists() else "missing")
             items.append({**entry, "clip_status": status})
-        used = sum(p.stat().st_size for p in self.folder.glob("*.mp4") if p.exists())
+        # Trên Windows, DirEntry giữ sẵn kích thước, nên file .part vừa đổi tên giữa chừng không gây lỗi
+        used = sum(e.stat().st_size for e in os.scandir(self.folder) if e.name.endswith(".mp4"))
         return {"items": items, "total": total, "size_mb": round(used / 1e6, 1)}
 
     def clip_path(self, event_id: str) -> Path | None:
