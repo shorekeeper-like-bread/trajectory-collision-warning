@@ -8,3 +8,4 @@ videos/
 config/*.json
 config/ref/
 config/ultralytics/
+MASTER_PROMPT.md

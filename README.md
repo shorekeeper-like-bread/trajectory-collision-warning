@@ -25,3 +25,7 @@ Warning accuracy was measured in simulation and with cut-out photos of people, n
 ## Third-party components
 
 Uses [Ultralytics YOLO](https://github.com/ultralytics/ultralytics), which is licensed under AGPL-3.0.
+
+## License
+
+[AGPL-3.0](LICENSE), the same license as Ultralytics YOLO, which this app is built on.
